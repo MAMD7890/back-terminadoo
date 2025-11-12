@@ -1,5 +1,7 @@
 package com.example.back.services;
 
+import com.example.back.Dtos.AttributeEncryptor;
+import com.example.back.Dtos.EncryptedComponentDTO;
 import com.example.back.Dtos.FormulaWithArrayDTO;
 import com.example.back.Dtos.IngredientDTO;
 import com.example.back.entity.Formula;
@@ -72,6 +74,23 @@ public class FormulaService {
 
         return ingredientFormulas.isEmpty() ? null : ingredientFormulas.get(0);
     }
+    public List<EncryptedComponentDTO> getEncryptedComponentsByFormulaId(Integer formulaId) {
+        List<Formula> formulas = formulaRepository.findByFormulaId(formulaId);
+        AttributeEncryptor encryptor = new AttributeEncryptor();
+
+        return formulas.stream()
+                .map(Formula::getComponent)
+                .map(c -> new EncryptedComponentDTO(
+                        encryptor.convertToDatabaseColumn(c.getName()),
+                        c.getQuantity(),
+                        c.getUnitOfMeasurement()
+                ))
+                .collect(Collectors.toList());
+
+    }
+
+
+
 
     public Formula updateFormulaWithIngredients(FormulaWithArrayDTO formulaWithArrayDTO) {
         formulaRepository.deleteByProduct_Idproduct(formulaWithArrayDTO.getProducto());
@@ -135,48 +154,42 @@ public class FormulaService {
                 .orElseThrow(() -> new RuntimeException("Component not found"));
     }
     public List<FormulaWithArrayDTO> getAllFormulasTransformed() {
-        // Obtener todas las fórmulas
         List<Formula> formulas = formulaRepository.findAll();
+        AttributeEncryptor encryptor = new AttributeEncryptor();
 
-        // Agrupar fórmulas por producto
         Map<Integer, List<Formula>> groupedByProduct = formulas.stream()
                 .collect(Collectors.groupingBy(formula -> formula.getProduct().getIdproduct()));
 
-        // Transformar las fórmulas agrupadas en FormulaWithArrayDTO
-        List<FormulaWithArrayDTO> result = groupedByProduct.entrySet().stream()
+        return groupedByProduct.entrySet().stream()
                 .map(entry -> {
                     Integer productId = entry.getKey();
                     List<Formula> productFormulas = entry.getValue();
 
-                    // Obtener el nombre del producto (asumiendo que todas las fórmulas del grupo tienen el mismo producto)
                     String productName = productFormulas.get(0).getProduct().getName();
-                    String productUrlImagen=productFormulas.get(0).getProduct().getImageUrl();
+                    String productUrlImagen = productFormulas.get(0).getProduct().getImageUrl();
 
-                    // Crear los IngredientDTO
                     List<IngredientDTO> ingredientes = productFormulas.stream()
                             .map(formula -> {
-                                IngredientDTO ingredientDTO = new IngredientDTO();
-                                ingredientDTO.setNombre(formula.getComponent().getIdcomponent());// Usamos el ID del componente como nombre
-                                ingredientDTO.setName(formula.getComponent().getName());
-                                ingredientDTO.setCantidad(formula.getAmount());
-                                ingredientDTO.setUnidad(formula.getUnitOfMeasurement());
-                                return ingredientDTO;
+                                IngredientDTO dto = new IngredientDTO();
+                                dto.setName(formula.getComponent().getName());
+                                dto.setEncryptedName(encryptor.convertToDatabaseColumn(formula.getComponent().getName()));
+                                dto.setCantidad(formula.getAmount());
+                                dto.setUnidad(formula.getUnitOfMeasurement());
+                                return dto;
                             })
                             .collect(Collectors.toList());
 
-                    // Crear el FormulaWithArrayDTO
                     FormulaWithArrayDTO formulaDTO = new FormulaWithArrayDTO();
                     formulaDTO.setProducto(productId);
-                    formulaDTO.setNameProducto(productName); // Asignar el nombre del producto
-                    formulaDTO.setIngredientes(ingredientes);
+                    formulaDTO.setNameProducto(productName);
                     formulaDTO.setUrlImagen(productUrlImagen);
+                    formulaDTO.setIngredientes(ingredientes);
 
                     return formulaDTO;
                 })
                 .collect(Collectors.toList());
-
-        return result;
     }
+
 
     @Autowired
     public FormulaService(FormulaRepository formulaRepository) {

@@ -110,4 +110,23 @@ public class FormulaController {
         List<FormulaWithArrayDTO> formulas = formulaService.getAllFormulasTransformed();
         return new ResponseEntity<>(formulas, HttpStatus.OK);
     }
+    // ✅ Nuevo endpoint: obtener los componentes de una fórmula con los nombres encriptados
+    @GetMapping("/{id}/components/encrypted")
+    public ResponseEntity<?> getEncryptedComponentsByFormulaId(@PathVariable Integer id) {
+        try {
+            var components = formulaService.getEncryptedComponentsByFormulaId(id);
+
+            if (components.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body("No se encontraron componentes para la fórmula con ID " + id);
+            }
+
+            return ResponseEntity.ok(components);
+
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error al obtener los componentes encriptados: " + e.getMessage());
+        }
+    }
+
 }

@@ -18,39 +18,43 @@ public class ComponentController {
     @Autowired
     private ComponentService componentService;
 
-    // Obtener todos los componentes
     @GetMapping
     public List<Component> getAllComponents() {
-        return componentService.getAllComponents();
+        List<Component> components = componentService.getAllComponents();
+        // Asegura que el campo encryptedName se genere incluso en consultas masivas
+        components.forEach(Component::populateEncryptedName);
+        return components;
     }
 
-    // Obtener un componente por su ID
     @GetMapping("/{id}")
     public ResponseEntity<Component> getComponentById(@PathVariable Integer id) {
         Optional<Component> component = componentService.getComponentById(id);
-        return component.map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).build());
+        if (component.isPresent()) {
+            component.get().populateEncryptedName(); // asegura el valor en una sola entidad
+            return ResponseEntity.ok(component.get());
+        } else {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
     }
 
-    // Crear un nuevo componente
     @PostMapping
     public ResponseEntity<Component> createComponent(@RequestBody Component component) {
         Component createdComponent = componentService.createComponent(component);
+        createdComponent.populateEncryptedName();
         return ResponseEntity.status(HttpStatus.CREATED).body(createdComponent);
     }
 
-    // Actualizar un componente existente
     @PutMapping("/{id}")
     public ResponseEntity<Component> updateComponent(@PathVariable Integer id, @RequestBody Component componentDetails) {
         try {
             Component updatedComponent = componentService.updateComponent(id, componentDetails);
+            updatedComponent.populateEncryptedName();
             return ResponseEntity.ok(updatedComponent);
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
     }
 
-    // Eliminar un componente por su ID
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteComponent(@PathVariable Integer id) {
         try {

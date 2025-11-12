@@ -1,12 +1,14 @@
 package com.example.back.entity;
 
+import com.example.back.Dtos.AttributeEncryptor;
 import jakarta.persistence.*;
+import lombok.Data;
 
 import java.util.Date;
 
-
 @Entity
 @Table(name = "component")
+@Data
 public class Component {
 
     @Id
@@ -14,17 +16,18 @@ public class Component {
     @Column(name = "idcomponent")
     private Integer idcomponent;
 
+    @Convert(converter = AttributeEncryptor.class)
     @Column(name = "name")
-    private String name;
+    private String name; // nombre real (desencriptado automáticamente)
 
     @Column(name = "quantiy")
     private Integer quantity;
 
     @Column(name = "created_at")
-    private java.util.Date createdAt;
+    private Date createdAt;
 
     @Column(name = "updated_at")
-    private java.util.Date updatedAt;
+    private Date updatedAt;
 
     @Column(name = "current_stock")
     private String currentStock;
@@ -34,68 +37,19 @@ public class Component {
 
     @Column(name = "unit_of_measurement")
     private String unitOfMeasurement;
-    public Integer getIdcomponent() {
-        return idcomponent;
-    }
 
-    public void setIdcomponent(Integer idcomponent) {
-        this.idcomponent = idcomponent;
-    }
+    // ==============================
+    // Nuevo campo transitorio
+    // ==============================
+    @Transient
+    private String encryptedName;
 
-    public String getName() {
-        return name;
+    // Este método se ejecuta automáticamente después de cargar la entidad desde la BD
+    @PostLoad
+    public void populateEncryptedName() {
+        if (this.name != null && !this.name.isEmpty()) {
+            AttributeEncryptor encryptor = new AttributeEncryptor();
+            this.encryptedName = encryptor.convertToDatabaseColumn(this.name);
+        }
     }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public Integer getQuantity() {
-        return quantity;
-    }
-
-    public void setQuantity(Integer quantity) {
-        this.quantity = quantity;
-    }
-
-    public Date getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Date createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public Date getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(Date updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    public String getCurrentStock() {
-        return currentStock;
-    }
-
-    public void setCurrentStock(String currentStock) {
-        this.currentStock = currentStock;
-    }
-
-    public String getMinimumStock() {
-        return minimumStock;
-    }
-
-    public void setMinimumStock(String minimumStock) {
-        this.minimumStock = minimumStock;
-    }
-
-    public String getUnitOfMeasurement() {
-        return unitOfMeasurement;
-    }
-
-    public void setUnitOfMeasurement(String unitOfMeasurement) {
-        this.unitOfMeasurement = unitOfMeasurement;
-    }
-    
 }

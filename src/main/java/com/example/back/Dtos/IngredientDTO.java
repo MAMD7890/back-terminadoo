@@ -3,8 +3,17 @@ package com.example.back.Dtos;
 public class IngredientDTO {
     Integer nombre;
     String name;
+    private String encryptedName;  // nombre encriptado
     Double cantidad;
     String unidad;
+
+    public String getEncryptedName() {
+        return encryptedName;
+    }
+
+    public void setEncryptedName(String encryptedName) {
+        this.encryptedName = encryptedName;
+    }
 
     public Integer getNombre() {
         return nombre;

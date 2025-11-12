@@ -1,9 +1,11 @@
 package com.example.back.entity;
 
 import jakarta.persistence.*;
+import lombok.Data;
 
 @Entity
 @Table(name = "packaging_type")
+
 public class PackagingType {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

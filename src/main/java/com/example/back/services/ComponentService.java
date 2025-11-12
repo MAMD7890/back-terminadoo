@@ -1,7 +1,5 @@
 package com.example.back.services;
 
-
-
 import com.example.back.entity.Component;
 import com.example.back.repository.ComponentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,18 +17,25 @@ public class ComponentService {
 
     // Obtener todos los componentes
     public List<Component> getAllComponents() {
-        return componentRepository.findAll();
+        List<Component> components = componentRepository.findAll();
+        // Genera el valor cifrado para cada componente antes de enviarlo al controlador
+        components.forEach(Component::populateEncryptedName);
+        return components;
     }
 
     // Obtener un componente por su ID
     public Optional<Component> getComponentById(Integer id) {
-        return componentRepository.findById(id);
+        Optional<Component> componentOpt = componentRepository.findById(id);
+        componentOpt.ifPresent(Component::populateEncryptedName);
+        return componentOpt;
     }
 
     // Crear un nuevo componente
     public Component createComponent(Component component) {
         component.setCreatedAt(new Date());
-        return componentRepository.save(component);
+        Component saved = componentRepository.save(component);
+        saved.populateEncryptedName(); // genera el valor cifrado al devolverlo
+        return saved;
     }
 
     // Actualizar un componente existente
@@ -43,10 +48,11 @@ public class ComponentService {
         component.setCurrentStock(componentDetails.getCurrentStock());
         component.setMinimumStock(componentDetails.getMinimumStock());
         component.setUnitOfMeasurement(componentDetails.getUnitOfMeasurement());
-        component.setCreatedAt(componentDetails.getCreatedAt());
         component.setUpdatedAt(new Date());
 
-        return componentRepository.save(component);
+        Component updated = componentRepository.save(component);
+        updated.populateEncryptedName(); // genera el cifrado para respuesta inmediata
+        return updated;
     }
 
     // Eliminar un componente por su ID
